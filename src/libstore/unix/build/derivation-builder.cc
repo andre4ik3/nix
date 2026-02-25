@@ -1700,7 +1700,7 @@ SingleDrvOutputs DerivationBuilderImpl::registerOutputs()
                     PathFmt(store.toRealPath(newInfo.path)));
                 deletePath(actualPath);
                 /* Trigger the hash-mismatch error. */
-                checkCAFixedOutput(store, drvPath, *output, newInfo, miscMethods->getActivity());
+                checkCAFixedOutput(store, drvPath, drv.env, *output, newInfo, miscMethods->getActivity());
                 unreachable();
             }
         }
@@ -1813,7 +1813,7 @@ SingleDrvOutputs DerivationBuilderImpl::registerOutputs()
 
     /* Apply output checks. This includes checking of the wanted vs got
        hash of fixed-outputs. */
-    checkOutputs(store, drvPath, drv.outputs, drvOptions.outputChecks, infos, miscMethods->getActivity());
+    checkOutputs(store, drvPath, drv.env, drv.outputs, drvOptions.outputChecks, infos, miscMethods->getActivity());
 
     if (buildMode == bmCheck) {
         if (!nondeterministic.empty()) {
