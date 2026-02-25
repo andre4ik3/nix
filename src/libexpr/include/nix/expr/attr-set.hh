@@ -569,6 +569,7 @@ public:
         requires(sizeof...(Args) > 0) && std::constructible_from<Value, Args...>
     inline Value & alloc(std::string_view name, Args &&... args);
 
+    [[nodiscard("must use created bindings")]]
     Bindings * finish()
     {
         bindings->sort();
