@@ -30,17 +30,17 @@ if isDaemonNewer "2.36pre"; then
 fi
 
 inUse=$(readLink "$outPath/reference-to-input-2")
-expectStderr 1 nix-store --delete "$inUse" | grepQuiet "Cannot delete path.*because it's referenced by path '"
+expectStderr 1 nix-store --delete "$inUse" | grepQuiet "Cannot delete some of the given paths because they are still alive"
 test -e "$inUse"
 
-expectStderr 1 nix-store --delete "$outPath" | grepQuiet "Cannot delete path.*because it's referenced by the GC root "
+expectStderr 1 nix-store --delete "$outPath" | grepQuiet "Cannot delete some of the given paths because they are still alive"
 test -e "$outPath"
 
 if [[ -e /dev/full ]]; then
     expect 1 nix-store --delete "$outPath" >/dev/full 2>"$TEST_ROOT/stderr"
-    grepQuiet "Cannot delete path.*because it's referenced by the GC root " "$TEST_ROOT/stderr"
+    grepQuiet "Cannot delete some of the given paths because they are still alive" "$TEST_ROOT/stderr"
     expect 1 nix store delete "$outPath" >/dev/full 2>"$TEST_ROOT/stderr"
-    grepQuiet "Cannot delete path.*because it's referenced by the GC root " "$TEST_ROOT/stderr"
+    grepQuiet "Cannot delete some of the given paths because they are still alive" "$TEST_ROOT/stderr"
 fi
 test -e "$outPath"
 
@@ -83,11 +83,14 @@ fi
 rm "$NIX_STATE_DIR/gcroots/foo"
 
 if isDaemonNewer "2.36pre"; then
-    nix store gc --json-log-path "$TEST_ROOT/gc.json"
+    # Deleting a closure should report its combined statistics correctly.
+    mapfile -t closure < <(nix-store -qR "$outPath")
+    nix store delete "${closure[@]}" --json-log-path "$TEST_ROOT/gc.json" 2>"$TEST_ROOT/delete-output"
+    grepQuiet -E "^[1-9][0-9]* store paths deleted, 10[0-9][.][0-9] KiB freed$" "$TEST_ROOT/delete-output"
     (( $(jq -s '[.[] | select(.action == "result" and .type == 10114 and .payload."nix.gc.deleted_paths" > 0 and .payload."nix.gc.freed_bytes" > 0)] | length' < "$TEST_ROOT/gc.json") > 0 ))
-else
-    nix-collect-garbage
 fi
+
+nix-collect-garbage
 
 # Check that the output has been GC'd.
 if test -e "$outPath/foobar"; then false; fi

@@ -22,6 +22,7 @@
 #include <array>
 #include <queue>
 #include <random>
+#include <sstream>
 #include <thread>
 #include <errno.h>
 #include <fcntl.h>
@@ -309,7 +310,6 @@ void LocalStore::findRoots(const std::filesystem::path & path, std::filesystem::
     };
 
     try {
-
         if (type == std::filesystem::file_type::unknown)
             type = std::filesystem::symlink_status(path).type();
 
@@ -825,25 +825,16 @@ void LocalStore::collectGarbage(const GCOptions & options, GCResults & results)
 
             if (auto pathsToDelete = std::get_if<GCOptions::SpecificPaths>(&options.pathsToDelete)) {
                 if (!pathsToDelete->deleteReferrers && !pathsToDelete->paths.contains(*path)) {
-                    if (options.action != GCOptions::gcDeleteDead)
-                        throw Error(
-                            "Cannot delete path '%s' because it's referenced by path '%s'.",
-                            printStorePath(start),
-                            printStorePath(*path));
                     debug(
                         "cannot delete '%s' because '%s' is not in the specified paths to delete",
                         printStorePath(start),
                         printStorePath(*path));
+                    alive.insert(start);
                     return;
                 }
             }
             /* If this is a root, bail out. */
-            if (auto i = roots.find(*path); i != roots.end()) {
-                if (options.action == GCOptions::gcDeleteSpecific)
-                    throw Error(
-                        "Cannot delete path '%s' because it's referenced by the GC root '%s'.",
-                        printStorePath(start),
-                        *i->second.begin());
+            if (roots.contains(*path)) {
                 debug("cannot delete '%s' because it's a root", printStorePath(*path));
                 markAlive(*path);
                 alive.insert(start);
@@ -855,11 +846,7 @@ void LocalStore::collectGarbage(const GCOptions & options, GCResults & results)
                 bool isTempRoot;
                 {
                     auto shared(_shared.lock());
-                    auto i = shared->tempRoots.find(std::string(path->hashPart()));
-                    isTempRoot = i != shared->tempRoots.end();
-                    if (isTempRoot && options.action == GCOptions::gcDeleteSpecific)
-                        throw Error(
-                            "Cannot delete path '%s' because it's in use by '%s'.", printStorePath(start), i->second);
+                    isTempRoot = shared->tempRoots.contains(std::string(path->hashPart()));
                 }
                 /* Don't hold the lock while computing the closure:
                    that would block every client registering a
@@ -976,6 +963,8 @@ void LocalStore::collectGarbage(const GCOptions & options, GCResults & results)
         }
     };
 
+    PathSet kept;
+
     try {
         /* Either delete all garbage paths, or just the specified paths. */
         std::visit(
@@ -1003,10 +992,7 @@ void LocalStore::collectGarbage(const GCOptions & options, GCResults & results)
                            became alive during deletion, e.g. because it
                            became a temporary root. */
                         if (options.action == GCOptions::gcDeleteSpecific && !dead.contains(i))
-                            throw Error(
-                                "Cannot delete path '%s' because it's in use by another process or path.",
-                                printStorePath(i));
-                        assert(options.action == GCOptions::gcDeleteDead || dead.count(i));
+                            kept.insert(printStorePath(i));
                     }
                 },
                 [&](const GCOptions::WholeStore & _) {
@@ -1121,6 +1107,27 @@ void LocalStore::collectGarbage(const GCOptions & options, GCResults & results)
             ;
 
         printInfo("note: hard linking is currently saving %s", renderSize(unsharedSize - actualSize - overhead));
+    }
+
+    if (options.action == GCOptions::gcDeleteSpecific && !kept.empty()) {
+        std::ostringstream pathSummary;
+        size_t n = 0;
+        constexpr size_t summaryThreshold = 10;
+        for (const auto & path : kept) {
+            if (n >= summaryThreshold) {
+                pathSummary << "\nand " << kept.size() - summaryThreshold << " others.";
+                break;
+            }
+            pathSummary << "\n  " << path;
+            ++n;
+        }
+
+        throw Error(
+            "Cannot delete some of the given paths because they are still alive. "
+            "Paths not deleted:"
+            "%1%"
+            "\nTo find out why, use nix-store --query --roots and nix-store --query --referrers.",
+            pathSummary.str());
     }
 
     /* While we're at it, vacuum the database. */
