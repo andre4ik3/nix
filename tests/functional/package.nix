@@ -8,6 +8,7 @@
   pkg-config,
 
   jq,
+  expect,
   git,
   mercurial,
   python3,
@@ -56,6 +57,7 @@ mkMesonDerivation (
       pkg-config
 
       jq
+      expect
       git
     ]
     # Mercurial isn't cached for the static macOS package set, and building
