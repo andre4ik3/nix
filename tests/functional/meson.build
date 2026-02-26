@@ -179,6 +179,7 @@ suites = [
       'simple.sh',
       'ssh-master.sh',
       'ssh-relay.sh',
+      'store-delete-unlink.sh',
       'store-info.sh',
       'store-print-env.sh',
       'structured-attrs.sh',
