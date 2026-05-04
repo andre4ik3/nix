@@ -129,7 +129,7 @@
       },
       "original": {
         "type": "tarball",
-        "url": "https://flakehub.com/f/NixOS/nixpkgs/0.2605"
+        "url": "https://nixpkgs.flake.andre4ik3.dev/stable/darwin"
       }
     },
     "nixpkgs-23-11": {
