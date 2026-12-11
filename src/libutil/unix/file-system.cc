@@ -90,8 +90,9 @@ std::filesystem::path defaultTempDir()
             return *configured;
     }
 
-    auto envTempDir = getEnvOsNonEmpty(OS_STR("TMPDIR"))
-                          .transform([](auto && value) { return std::filesystem::path(std::move(value)); });
+    auto envTempDir = getEnvOsNonEmpty(OS_STR("TMPDIR")).transform([](auto && value) {
+        return std::filesystem::path(std::move(value));
+    });
 #ifdef __APPLE__
     if (envTempDir && hasPrefix(envTempDir->string(), "/var/folders/"))
         envTempDir = std::nullopt;

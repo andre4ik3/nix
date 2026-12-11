@@ -135,6 +135,7 @@ static std::string filterPrintable(const std::string & s)
         res += std::isprint(static_cast<unsigned char>(c)) ? c : '.';
     return res;
 }
+
 static void handleDiffHook(
     const std::filesystem::path & diffHook,
     uid_t uid,
@@ -1814,8 +1815,7 @@ SingleDrvOutputs DerivationBuilderImpl::registerOutputs()
                 fmt("derivation '%s' may not be deterministic: outputs differ", store.printStorePath(drvPath));
             for (auto & [oldPath, newPath] : nondeterministic) {
                 if (newPath)
-                    msg +=
-                        fmt("\n  output differs: output %s differs from %s", PathFmt(oldPath), PathFmt(*newPath));
+                    msg += fmt("\n  output differs: output %s differs from %s", PathFmt(oldPath), PathFmt(*newPath));
                 else
                     msg += fmt("\n  output %s differs", PathFmt(oldPath));
             }

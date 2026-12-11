@@ -88,7 +88,7 @@ struct ThreadChunk
 
 } // namespace
 
-[[gnu::tls_model("initial-exec")]] static thread_local ThreadChunk threadChunk;
+static thread_local ThreadChunk threadChunk;
 
 BumpMemoryResource::BumpMemoryResource(std::size_t reserveSize, std::pmr::memory_resource * upstream, bool dontDump)
     : upstreamResource(upstream)

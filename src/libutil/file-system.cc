@@ -265,8 +265,7 @@ void readFile(const std::filesystem::path & path, Sink & sink, bool memory_map)
     drainFD(fd.get(), sink);
 }
 
-static AutoCloseFD
-openForWrite(const std::filesystem::path & path, mode_t mode, FinalSymlink finalSymlink)
+static AutoCloseFD openForWrite(const std::filesystem::path & path, mode_t mode, FinalSymlink finalSymlink)
 {
     AutoCloseFD fd = openNewFileForWrite(
         path,

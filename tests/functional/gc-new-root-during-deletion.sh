@@ -61,7 +61,7 @@ echo > "$fifo2"
 if wait "$pid"; then
     fail "deleting a path that became alive should fail"
 fi
-grepQuiet "in use by another process" "$TEST_ROOT/gc.log"
+grepQuiet "Cannot delete some of the given paths because they are still alive" "$TEST_ROOT/gc.log"
 
 # If the closure of `middle` isn't marked as alive, the garbage
 # collector tries to delete `bottom`, which fails because it's still

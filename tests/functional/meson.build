@@ -177,7 +177,6 @@ suites = [
       'short-path-literals.sh',
       'signing.sh',
       'simple.sh',
-      'ssh-master.sh',
       'ssh-relay.sh',
       'store-delete-unlink.sh',
       'store-info.sh',

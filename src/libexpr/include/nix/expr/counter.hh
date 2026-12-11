@@ -71,7 +71,7 @@ struct Counter
 {
     using value_type = uint64_t;
 
-    [[gnu::tls_model("initial-exec")]] static inline constinit thread_local value_type local = 0;
+    static inline constinit thread_local value_type local = 0;
 
     static inline constinit std::atomic<value_type> global{0};
 
@@ -156,7 +156,7 @@ struct HighWaterMark
 {
     using value_type = uint64_t;
 
-    [[gnu::tls_model("initial-exec")]] static inline constinit thread_local value_type local = 0;
+    static inline constinit thread_local value_type local = 0;
 
     static inline constinit std::atomic<value_type> global{0};
 
